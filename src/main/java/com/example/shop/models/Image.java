@@ -37,7 +37,7 @@ public class Image {
     private boolean isPreviewImage; //true для головної фотографії оголошення;
 
 
-    @Column(name = "bytes", columnDefinition = "bytea")
+    @Column(name = "bytes", columnDefinition = "LONGBLOB")
     private byte[] bytes;
 
 
@@ -62,4 +62,6 @@ public class Image {
         return result;
     }
 }
+
+
 

@@ -50,7 +50,7 @@ public class Avatar {
     }
 
 
-    @Column(name = "bytes", columnDefinition = "bytea")
+    @Column(name = "bytes", columnDefinition = "LONGBLOB")
     private byte[] bytes;
 
     @OneToOne(mappedBy = "avatar", cascade = CascadeType.ALL, fetch = FetchType.EAGER)

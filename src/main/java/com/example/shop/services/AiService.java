@@ -20,8 +20,8 @@ public class AiService {
     private final String apiUrl;
 
     public AiService(
-            @Value("${huggingface.api.key}") String apiKey,
-            @Value("${huggingface.model.url}") String apiUrl
+            @Value("${huggingface.api.key:}") String apiKey,
+            @Value("${huggingface.model.url:}") String apiUrl
     ) {
         this.apiKey = apiKey;
         this.apiUrl = apiUrl;
