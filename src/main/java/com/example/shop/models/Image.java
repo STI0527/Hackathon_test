@@ -37,6 +37,7 @@ public class Image {
     private boolean isPreviewImage; //true для головної фотографії оголошення;
 
 
+    @Lob
     @Column(name = "bytes", columnDefinition = "LONGBLOB")
     private byte[] bytes;
 

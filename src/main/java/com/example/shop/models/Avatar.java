@@ -50,6 +50,7 @@ public class Avatar {
     }
 
 
+    @Lob
     @Column(name = "bytes", columnDefinition = "LONGBLOB")
     private byte[] bytes;
 

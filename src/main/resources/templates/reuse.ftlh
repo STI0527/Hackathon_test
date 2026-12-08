@@ -12,9 +12,7 @@
     <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
 </head>
 <body>
 
@@ -27,132 +25,118 @@
         </div>
     </#if>
 </div>
-    <a href="/">ReUse Hub</a>
-    <div id="toggleMenu" class="account-logo-container">
-        <#if user.email??>
+<a href="/">ReUse Hub</a>
+<div id="toggleMenu" class="account-logo-container">
+    <#if user.email??>
+    <img class="coins-image" src="/coins_logo.png">
+    <div class="coins-container">${user.getCoins()}</div>
+    <img class="account-logo-image" src="/avatars/${user.avatar.id?string('0')}">
+    <#else>
+    <img class="account-logo-image" src="/default_avatar.png">
+    </#if>
 
-        <img class="coins-image" src="/coins_logo.png">
-        <div class="coins-container">${user.getCoins()}</div>
-
-        <img class="account-logo-image" src="/avatars/${user.avatar.id?string('0')}">
-        <#else>
-        <img class="account-logo-image" src="/default_avatar.png">
-        </#if>
-
-        <img class="dropdown-icon" src="/dropdown-logo.png">
-
-    </div>
-    <div class="header-right"></div>
-
+    <img class="dropdown-icon" src="/dropdown-logo.png">
+</div>
+<div class="header-right"></div>
 </header>
 
 <div class="body-flex">
-
     <main class="main-flex">
 
-    <div id="menu" class="user-menu-container">
-        <div class="user-menu-inner">
-            <#if user.email??>
+        <div id="menu" class="user-menu-container">
+            <div class="user-menu-inner">
+                <#if user.email??>
+                <img class="user-avatar" src="/avatars/${user.avatar.id?string('0')}" alt="avatar">
+                    <div class="user_menu-name">${user.name}</div>
 
-            <img class="user-avatar" src="/avatars/${user.avatar.id?string('0')}" alt="avatar">
+                    <div class="euro_exchange_rate_container">
+                        1 EUR — ${euro_exchange_rate} UAH
+                    </div>
 
-                <div class="user_menu-name">${user.name}</div>
-
-                <div class="euro_exchange_rate_container">
-                    1 EUR — ${euro_exchange_rate} UAH
-                </div>
-
-                <div class="material-statistics-container">
-                    <canvas id="userMaterialsChart" width="100%" height="20"></canvas>
-                    <div class="legend-container">
-                        <div class="legend-item">
-                            <div class="legend-item-color-plastic"></div>
-                            <div class="legend-item-title">Plastic</div>
-
-                        </div>
-                        <div class="legend-item">
-                            <div class="legend-item-color-metal"></div>
-                            <div class="legend-item-title">Metal</div>
-
-                        </div>
-                        <div class="legend-item">
-                            <div class="legend-item-color-glass"></div>
-                            <div class="legend-item-title">Glass</div>
-
-                        </div>
-                        <div class="legend-item">
-                            <div class="legend-item-color-co2"></div>
-                            <div class="legend-item-title">CO<sub>2</sub></div>
-
+                    <div class="material-statistics-container">
+                        <canvas id="userMaterialsChart" width="100%" height="20"></canvas>
+                        <div class="legend-container">
+                            <div class="legend-item">
+                                <div class="legend-item-color-plastic"></div>
+                                <div class="legend-item-title">Plastic</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-item-color-metal"></div>
+                                <div class="legend-item-title">Metal</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-item-color-glass"></div>
+                                <div class="legend-item-title">Glass</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-item-color-co2"></div>
+                                <div class="legend-item-title">CO<sub>2</sub></div>
+                            </div>
                         </div>
                     </div>
+
+                    <form action="/profile/${user.id?string('0')}" method="post">
+                        <input class="user-menu-private-page-text" type="submit" name="profile" value="Profile"/>
+                        <input type="hidden" name="_csrf" value="${_csrf.token}"/>
+                    </form>
+
+                    <#if user.isAdmin()>
+                    <a class="user-menu-admin-link" href="/admin">Admin Panel</a>
+                </#if>
+
+                <form action="/logout" method="post">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                    <input class="user-menu-quit-text" type="submit" value="Log out"/>
+                </form>
+                <#else>
+                <img class="user-avatar" src="/default_avatar.png" alt="avatar">
+                    <a class="burger_menu_authorize burger_btn-base" href="/login">Sign in</a>
+                </#if>
+            </div>
+        </div>
+
+        <div id="notificationMenu" class="notifications-container">
+            <#list notifications as notification>
+            <div id="notification-${notification.id?string('0')}" class="notification-container <#if !notification.read>unread</#if>" onclick="markAsRead(${notification.id?string('0')})">
+                <div class="notification-date-container">
+                    ${notification.shortDateOfOperation}
                 </div>
 
-                <form action="/profile/${user.id?string('0')}" method="post">
-                    <input class="user-menu-private-page-text" type="submit" name="profile" value="Profile"/>
-                    <input type="hidden" name="_csrf" value="${_csrf.token}"/>
-                </form>
-
-
-                <#if user.isAdmin()>
-                <a class="user-menu-admin-link" href="/admin">Admin Panel</a>
+                <#if notification.rewardType == "INFO_SELLER">
+                <div class="notification-text-container">
+                    Exchange offer received! ${notification.sellerName} wants to trade for your <a href="/products/${notification.productId?string('0')}">${notification.productTitle}</a>.
+                </div>
+                <#elseif notification.rewardType == "INFO_USER">
+                <div class="notification-text-container">
+                    Exchange offer sent for <a href="/products/${notification.productId?string('0')}">${notification.productTitle}</a>!
+                </div>
+                <#elseif notification.rewardType == "USER_EXCHANGE_DATA_RECEIVED">
+                <div class="notification-text-container">
+                    ${notification.rewardType.operationType} for <a href="/products/${notification.productId?string('0')}">${notification.productTitle}</a>!
+                </div>
+                <#else>
+                <div class="notification-text-container">
+                    You've got +${notification.rewardAmount}
+                    <img class="coins-image-notifications" src="/coins_logo.png">
+                    for ${notification.rewardType.operationType}: ${notification.productTitle}!
+                </div>
             </#if>
 
+            <div class="notification-time-container">
+                ${notification.dateOfOperation.getHour()?string("00")} : ${notification.dateOfOperation.getMinute()?string("00")}
+            </div>
 
-            <form action="/logout" method="post">
-                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-                <input class="user-menu-quit-text" type="submit" value="Log out"/>
+            <form action="/notifications/delete/${notification.id?string('0')}" method="post">
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                <button type="submit" onclick="deleteNotification(event, ${notification.id?string('0')})" class="delete-notification-button">
+                    <img class="cancel-image-notification" src="/cancel_logo.png">
+                </button>
             </form>
-            <#else>
-            <img class="user-avatar" src="/default_avatar.png" alt="avatar">
-                <a class="burger_menu_authorize burger_btn-base" href="/login">Sign in</h3></a>
-        </#if>
-
-    </div>
-</div>
-
-<div id="notificationMenu" class="notifications-container">
-    <#list notifications as notification>
-    <div id="notification-${notification.id?string('0')}" class="notification-container <#if !notification.read>unread</#if>" onclick="markAsRead(${notification.id?string('0')})">
-        <div class="notification-date-container">
-            ${notification.shortDateOfOperation}
-        </div>
-
-        <#if notification.rewardType == "INFO_SELLER">
-        <div class="notification-text-container">
-            Exchange offer received! ${notification.sellerName} wants to trade for your <a href="/products/${notification.productId?string('0')}">${notification.productTitle}</a>.
-        </div>
-        <#elseif notification.rewardType == "INFO_USER">
-        <div class="notification-text-container">
-            Exchange offer sent for <a href="/products/${notification.productId?string('0')}">${notification.productTitle}</a>!
-        </div>
-        <#elseif notification.rewardType == "USER_EXCHANGE_DATA_RECEIVED">
-        <div class="notification-text-container">
-            ${notification.rewardType.operationType} for <a href="/products/${notification.productId?string('0')}">${notification.productTitle}</a>!
         </div>
         <#else>
-        <div class="notification-text-container">
-            You've got +${notification.rewardAmount}
-            <img class="coins-image-notifications" src="/coins_logo.png">
-            for ${notification.rewardType.operationType}: ${notification.productTitle}!
-        </div>
-    </#if>
-
-    <div class="notification-time-container">
-        ${notification.dateOfOperation.getHour()?string("00")} : ${notification.dateOfOperation.getMinute()?string("00")}
-    </div>
-
-    <form action="/notifications/delete/${notification.id?string('0')}" method="post">
-        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
-        <button type="submit" onclick="deleteNotification(event, ${notification.id?string('0')})" class="delete-notification-button">
-            <img class="cancel-image-notification" src="/cancel_logo.png">
-        </button>
-    </form>
+        <div class="no-notifications-text">No notifications</div>
+    </#list>
 </div>
-<#else>
-<div class="no-notifications-text">No notifications</div>
-</#list>
-        </div>
 
 <section class="title-text-section">
     <div class="marketplace-title">
@@ -162,76 +146,42 @@
 
 <center>
     <div class="reuse-dropdowns">
-<#if user.isAdmin()>
-<button id="addPlaceButton" class="add-place-button" onclick="showPlaceAddingForm()">Add Place</button>
-</#if>
-<!--
-<div class="dropdown">
-    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
-        Ukraine oblasts
-    </button>
-    <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-        <#list oblasts as oblast>
-        <li>
-            <button class="dropdown-item" onclick="selectModeView('${oblast.getEnglishName()}')">
-                ${oblast.getEnglishName()}
-            </button>
-        </li>
-    </#list>
-</ul>
-</div>
-
-<div class="dropdown">
-<button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownCountyButton" data-bs-toggle="dropdown" aria-expanded="false">
-    Romania counties
-</button>
-<ul class="dropdown-menu" aria-labelledby="dropdownCountyButton">
-    <#list counties as county>
-    <li>
-        <button class="dropdown-item" onclick="selectCountyView('${county.getEnglishName()}')">
-            ${county.getEnglishName()}
-        </button>
-    </li>
-</#list>
-</ul>
+        <#if user.isAdmin()>
+        <button id="addPlaceButton" class="add-place-button" type="button" onclick="startLocationSelection()">Add Place</button>
+        <div id="mapSelectHint" style="display: none; background: #198754; color: #fff; padding: 8px 16px; border-radius: 8px; margin-bottom: 10px; font-weight: 500; align-items: center; gap: 12px;">
+            <span>📍 Click on the map to choose the location</span>
+            <button type="button" class="btn btn-sm btn-light" onclick="cancelLocationSelection()">Cancel</button>
         </div>
--->
-<div class="dropdown mb-3">
-    <button class="btn btn-primary dropdown-toggle" type="button" id="dropdownCountryButton" data-bs-toggle="dropdown" aria-expanded="false">
-        Select Country
-    </button>
-    <ul class="dropdown-menu" aria-labelledby="dropdownCountryButton">
-        <li><button class="dropdown-item" onclick="selectCountry('Ukraine')">Ukraine</button></li>
-        <li><button class="dropdown-item" onclick="selectCountry('Romania')">Romania</button></li>
-    </ul>
-</div>
+    </#if>
 
-<!-- Вибір регіону (поки що недоступний) -->
-<div class="dropdown mb-3">
-    <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownRegionButton" data-bs-toggle="dropdown" aria-expanded="false" disabled>
-        Select Region
-    </button>
-    <ul class="dropdown-menu" id="regionDropdownMenu" aria-labelledby="dropdownRegionButton">
-        <!-- Тут будуть області чи повіти -->
-    </ul>
-</div>
+    <div class="dropdown mb-3">
+        <button class="btn btn-primary dropdown-toggle" type="button" id="dropdownCountryButton" data-bs-toggle="dropdown" aria-expanded="false">
+            Select Country
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="dropdownCountryButton">
+            <li><button class="dropdown-item" onclick="selectCountry(event, 'Ukraine')">Ukraine</button></li>
+            <li><button class="dropdown-item" onclick="selectCountry(event, 'Romania')">Romania</button></li>
+        </ul>
+    </div>
 
+    <div class="dropdown mb-3">
+        <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownRegionButton" data-bs-toggle="dropdown" aria-expanded="false" disabled>
+            Select Region
+        </button>
+        <ul class="dropdown-menu" id="regionDropdownMenu" aria-labelledby="dropdownRegionButton">
+        </ul>
+    </div>
 </div>
 
 <div class="add-place-window">
-
     <div id="addPlaceForm" class="add-place-container">
-
         <div class="add-product-top-container">
-
             <div class="add-title">
                 Add place
             </div>
-
             <div class="close-button-container">
                 <button id="close-button" type="button" class="close-button" data-bs-dismiss="toast" aria-label="Close">X</button>
             </div>
-
         </div>
 
         <div class="form-add-container">
@@ -239,32 +189,32 @@
                 <input type="hidden" name="_csrf" value="${_csrf.token}"/>
 
                 <div class="form-floating mb-3">
-                    <input type="text" class="form-control"  id="floatingTitle" name="title" placeholder="Name..." required>
+                    <input type="text" class="form-control" id="floatingTitle" name="title" placeholder="Name..." required>
                     <label for="floatingTitle">Name :</label>
                 </div>
 
                 <div class="form-floating mb-3">
-                    <input type="number" step="any" class="form-control"  id="floatingLatitude" name="latitude" placeholder="Latitude..." required>
+                    <input type="number" step="any" class="form-control" id="floatingLatitude" name="latitude" placeholder="Latitude..." required>
                     <label for="floatingLatitude">Latitude :</label>
                 </div>
 
                 <div class="form-floating mb-3">
-                    <input type="number" step="any" class="form-control"  id="floatingLongitude" name="longitude" placeholder="Longitude..." required>
+                    <input type="number" step="any" class="form-control" id="floatingLongitude" name="longitude" placeholder="Longitude..." required>
                     <label for="floatingLongitude">Longitude :</label>
                 </div>
 
                 <div class="form-floating mb-3">
-                    <input type="text" class="form-control"  id="floatingCity" name="city" placeholder="City..." required>
+                    <input type="text" class="form-control" id="floatingCity" name="city" placeholder="City..." required>
                     <label for="floatingCity">City :</label>
                 </div>
 
                 <div class="form-floating mb-3">
-                    <input type="text" class="form-control"  id="floatingAddress" name="address" placeholder="Address..." required>
+                    <input type="text" class="form-control" id="floatingAddress" name="address" placeholder="Address..." required>
                     <label for="floatingAddress">Address :</label>
                 </div>
 
                 <div class="form-floating mb-3">
-                    <input type="text" class="form-control"  id="floatingDescription" name="description" placeholder="Description..." required>
+                    <input type="text" class="form-control" id="floatingDescription" name="description" placeholder="Description..." required>
                     <label for="floatingDescription">Description :</label>
                 </div>
 
@@ -288,7 +238,6 @@
                     </div>
                 </div>
 
-
                 <div class="add-subtitle">Add photos to the place</div>
 
                 <div class="add-files-container">
@@ -304,13 +253,11 @@
 
                 <div class="confirm-adding-container">
                     <p id="file-error" style="color: red; display: none;">Please select a file!</p>
-                    <input  class="add-button-confirm" type="submit" onsubmit="submitForm(event)" value="Add">
+                    <input class="add-button-confirm" type="submit" value="Add">
                 </div>
-
             </form>
         </div>
     </div>
-
 </div>
 </center>
 
@@ -318,106 +265,183 @@
 <div id="map"></div>
 </div>
 
+        </main>
+        </div>
+
 <footer>
-    <div class="empty-container">
-
+<div class="empty-container"></div>
+<div class="footer-container">
+    <div class="footer-element">
+        <a href="/main">Home</a>
     </div>
-    <div class="footer-container">
-        <div class="footer-element">
-            <a href="/main">
-                Home
-            </a>
-        </div>
-        <div class="footer-element">
-            <a href="/#carousel_0b16" data-page-id="65053303">
-                Contacts
-            </a>
-        </div>
-
-        <div class="footer-element">
-            <a href="/#carousel_840a" data-page-id="65053303">
-                Reviews
-            </a>
-        </div>
-        <div class="footer-element">
-            <a  href="/#carousel_acb2" data-page-id="65053303">
-                Feedback
-            </a>
-        </div>
+    <div class="footer-element">
+        <a href="/#carousel_0b16" data-page-id="65053303">Contacts</a>
     </div>
-    <div class="footer-bottom-element">
-        <a class="footer-link" href="/">ReUse Hub &#xa9; 2025</a>
+    <div class="footer-element">
+        <a href="/#carousel_840a" data-page-id="65053303">Reviews</a>
     </div>
-    <div class="empty-container">
-
+    <div class="footer-element">
+        <a href="/#carousel_acb2" data-page-id="65053303">Feedback</a>
     </div>
+</div>
+<div class="footer-bottom-element">
+    <a class="footer-link" href="/">ReUse Hub &#xa9; 2025</a>
+</div>
+<div class="empty-container"></div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
 
-
 <script>
 const allMarkers = [];
- const map = L.map('map', {zoomControl: false}).setView([49.0, 31.0], 6); // Центр України
+const map = L.map('map', {zoomControl: false}).setView([49.0, 31.0], 6);
 
- L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-     attribution: '&copy; Carto & OpenStreetMap',
-     subdomains: 'abcd',
-     maxZoom: 20
- }).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19
+}).addTo(map);
 
- // Тестовий маркер для перевірки
- L.marker([50.4501, 30.5234]).addTo(map).bindPopup("<b>Kyiv</b>");
+// Тестовий маркер для перевірки
+L.marker([50.4501, 30.5234]).addTo(map).bindPopup("<b>Kyiv</b>");
 
- <#if places??>
-     <#list places as place>
-     <#assign latitude = place.latitude?string?replace(",", ".") />
-     <#assign longitude = place.longitude?string?replace(",", ".") />
+<#if places??>
+    <#list places as place>
+    <#assign latitude = place.latitude?string?replace(",", ".") />
+    <#assign longitude = place.longitude?string?replace(",", ".") />
 
-     var popupContent = "<b>${place.name}</b><br>${place.description}<br><b>City:</b> ${place.city}<br><b>Address:</b> ${place.address}<br><b>Recycling Materials:</b><br>";
-<#if place.paper == true>
-     popupContent += '<img src="/paper1.png" alt="Paper" class="tooltip-icon selected" title="Paper (Recyclable)"> ';
- <#else>
-     popupContent += '<img src="/paper1.png" alt="Paper" class="tooltip-icon" title="Paper (Not Recyclable)"> ';
- </#if>
+    var popupContent = "<b>${place.name}</b><br>${place.description}<br><b>City:</b> ${place.city}<br><b>Address:</b> ${place.address}<br><b>Recycling Materials:</b><br>";
+    <#if place.paper == true>
+        popupContent += '<img src="/paper1.png" alt="Paper" class="tooltip-icon selected" title="Paper (Recyclable)"> ';
+    <#else>
+        popupContent += '<img src="/paper1.png" alt="Paper" class="tooltip-icon" title="Paper (Not Recyclable)"> ';
+    </#if>
 
- <#if place.plastic == true>
-     popupContent += '<img src="/plastic.png" alt="Plastic" class="tooltip-icon selected" title="Plastic (Recyclable)"> ';
- <#else>
-     popupContent += '<img src="/plastic.png" alt="Plastic" class="tooltip-icon" title="Plastic (Not Recyclable)"> ';
- </#if>
+    <#if place.plastic == true>
+        popupContent += '<img src="/plastic.png" alt="Plastic" class="tooltip-icon selected" title="Plastic (Recyclable)"> ';
+    <#else>
+        popupContent += '<img src="/plastic.png" alt="Plastic" class="tooltip-icon" title="Plastic (Not Recyclable)"> ';
+    </#if>
 
- <#if place.glass == true>
-     popupContent += '<img src="/glass1.png" alt="Glass" class="tooltip-icon selected" title="Glass (Recyclable)"> ';
- <#else>
-     popupContent += '<img src="/glass1.png" alt="Glass" class="tooltip-icon" title="Glass (Not Recyclable)"> ';
- </#if>
+    <#if place.glass == true>
+        popupContent += '<img src="/glass1.png" alt="Glass" class="tooltip-icon selected" title="Glass (Recyclable)"> ';
+    <#else>
+        popupContent += '<img src="/glass1.png" alt="Glass" class="tooltip-icon" title="Glass (Not Recyclable)"> ';
+    </#if>
 
- <#if place.metal == true>
-     popupContent += '<img src="/metal1.png" alt="Metal" class="tooltip-icon selected" title="Metal (Recyclable)"> ';
- <#else>
-     popupContent += '<img src="/metal1.png" alt="Metal" class="tooltip-icon" title="Metal (Not Recyclable)"> ';
- </#if>
+    <#if place.metal == true>
+        popupContent += '<img src="/metal1.png" alt="Metal" class="tooltip-icon selected" title="Metal (Recyclable)"> ';
+    <#else>
+        popupContent += '<img src="/metal1.png" alt="Metal" class="tooltip-icon" title="Metal (Not Recyclable)"> ';
+    </#if>
 
-var marker = L.marker([${latitude}, ${longitude}]).addTo(map);
-marker.bindPopup(popupContent);
-console.log(popupContent);
-allMarkers.push(marker);
+    var marker = L.marker([${latitude}, ${longitude}]).addTo(map);
+    marker.bindPopup(popupContent);
+    allMarkers.push(marker);
+    </#list>
+</#if>
 
-     </#list>
- </#if>
+// --- Додавання нової точки кліком по карті ---
+// --- Покрокове додавання точки: 1) кнопка -> 2) клік по карті -> 3) форма ---
+let newPlaceMarker = null;
+let isSelectingLocation = false;
 
+function startLocationSelection() {
+    isSelectingLocation = true;
+    const hint = document.getElementById('mapSelectHint');
+    const mapDiv = document.getElementById('map');
+    const addPlaceForm = document.getElementById('addPlaceForm');
+
+    if (addPlaceForm) addPlaceForm.classList.remove('active');
+    if (hint) hint.style.display = 'inline-flex';
+    if (mapDiv) mapDiv.style.cursor = 'crosshair';
+}
+
+function cancelLocationSelection() {
+    isSelectingLocation = false;
+    const hint = document.getElementById('mapSelectHint');
+    const mapDiv = document.getElementById('map');
+    const addPlaceForm = document.getElementById('addPlaceForm');
+
+    if (hint) hint.style.display = 'none';
+    if (mapDiv) mapDiv.style.cursor = '';
+    if (addPlaceForm) addPlaceForm.classList.remove('active');
+
+    if (newPlaceMarker) {
+        map.removeLayer(newPlaceMarker);
+        newPlaceMarker = null;
+    }
+}
+
+async function fillLocationFromCoords(lat, lng) {
+    const latInput = document.getElementById('floatingLatitude');
+    const lngInput = document.getElementById('floatingLongitude');
+    const cityInput = document.getElementById('floatingCity');
+    const addressInput = document.getElementById('floatingAddress');
+
+    if (!latInput || !lngInput) return;
+
+    latInput.value = lat.toFixed(6);
+    lngInput.value = lng.toFixed(6);
+
+    cityInput.value = 'Loading...';
+    addressInput.value = 'Loading...';
+
+    try {
+        const response = await fetch(
+            'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lng + '&accept-language=en'
+        );
+        const data = await response.json();
+        const addr = data.address || {};
+
+        const city = addr.city || addr.town || addr.village || addr.municipality || addr.county || '';
+        const road = addr.road || addr.pedestrian || addr.suburb || '';
+        const houseNumber = addr.house_number ? ', ' + addr.house_number : '';
+
+        cityInput.value = city;
+        addressInput.value = (road + houseNumber).trim();
+    } catch (error) {
+        console.error('Geocoding error:', error);
+        cityInput.value = '';
+        addressInput.value = '';
+    }
+}
+
+map.on('click', function (e) {
+    // Реагуємо на клік тільки після натискання кнопки "Add Place"
+    if (!isSelectingLocation) return;
+
+    const addPlaceForm = document.getElementById('addPlaceForm');
+    const hint = document.getElementById('mapSelectHint');
+    const mapDiv = document.getElementById('map');
+    if (!addPlaceForm) return;
+
+    const { lat, lng } = e.latlng;
+
+    if (newPlaceMarker) {
+        newPlaceMarker.setLatLng([lat, lng]);
+    } else {
+        newPlaceMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        newPlaceMarker.bindPopup("New reuse point").openPopup();
+
+        newPlaceMarker.on('dragend', function (event) {
+            const pos = event.target.getLatLng();
+            fillLocationFromCoords(pos.lat, pos.lng);
+        });
+    }
+
+    // Вимикаємо режим прицілу і відкриваємо форму для заповнення назви та матеріалів
+    isSelectingLocation = false;
+    if (hint) hint.style.display = 'none';
+    if (mapDiv) mapDiv.style.cursor = '';
+
+    fillLocationFromCoords(lat, lng);
+    addPlaceForm.classList.add('active');
+});
+
+// --- Навігація по країнах та регіонах ---
 let selectedCountry = null;
-function selectModeView(oblastName) {
 
-event.preventDefault();
-
-// Оновлюємо текст кнопки
-document.getElementById('dropdownMenuButton').textContent = oblastName;
-     console.log("Selected mode:", oblastName);
-     updateMapDisplayMode(oblastName);
- }
- const oblastCoordinates = {
+const oblastCoordinates = {
     "Cherkasy Oblast": [49.4444, 32.0590],
     "Chernihiv Oblast": [51.9794, 31.8697],
     "Chernivtsi Oblast": [48.2972, 25.9352],
@@ -445,25 +469,15 @@ document.getElementById('dropdownMenuButton').textContent = oblastName;
     "Crimea": [44.9522, 34.1025],
     "Kyiv": [50.4501, 30.5234]
 };
-// Фільтруємо точки на мапі за областю
- function updateMapDisplayMode(oblastName) {
-     // Центруємо карту залежно від вибраної області
+
+function updateMapDisplayMode(oblastName) {
     if (oblastName === "Kyiv") {
         map.setView([50.4501, 30.5234], 12);
-    }else if (oblastCoordinates[oblastName]) {
-        map.setView(oblastCoordinates[oblastName], 8); // Центр на вибрану область
+    } else if (oblastCoordinates[oblastName]) {
+        map.setView(oblastCoordinates[oblastName], 8);
     } else {
-        map.setView([49.0, 31.0], 6); // Центр України (за замовчуванням)
+        map.setView([49.0, 31.0], 6);
     }
- }
-
-function selectCountyView(countyName) {
-    event.preventDefault();
-
-    // Оновлюємо текст кнопки
-    document.getElementById('dropdownCountyButton').textContent = countyName;
-    console.log("Selected county:", countyName);
-    updateCountyMapDisplay(countyName);
 }
 
 const countyCoordinates = {
@@ -511,28 +525,25 @@ const countyCoordinates = {
     "Vrancea": [45.9500, 27.0000]
 };
 
-// Центруємо карту залежно від вибраного повіту
 function updateCountyMapDisplay(countyName) {
     if (countyName === "București") {
         map.setView([44.4328, 26.1043], 12);
     } else if (countyCoordinates[countyName]) {
         map.setView(countyCoordinates[countyName], 9);
     } else {
-        map.setView([45.9432, 24.9668], 6); // Центр Румунії
+        map.setView([45.9432, 24.9668], 6);
     }
 }
-
 
 const ukraineRegions = Object.keys(oblastCoordinates).map(name => ({ name }));
 const romaniaRegions = Object.keys(countyCoordinates).map(name => ({ name }));
 
-function selectCountry(country) {
-    event.preventDefault();
+function selectCountry(e, country) {
+    if (e) e.preventDefault();
 
     selectedCountry = country;
     document.getElementById('dropdownCountryButton').textContent = country;
 
-    // Активуємо вибір регіону
     const regionButton = document.getElementById('dropdownRegionButton');
     regionButton.disabled = false;
     regionButton.textContent = "Select Region";
@@ -542,10 +553,9 @@ function selectCountry(country) {
 
 function updateRegionsDropdown() {
     const regionDropdown = document.getElementById('regionDropdownMenu');
-    regionDropdown.innerHTML = ''; // Очищаємо старий список
+    regionDropdown.innerHTML = '';
 
     let regions = [];
-
     if (selectedCountry === 'Ukraine') {
         regions = ukraineRegions;
     } else if (selectedCountry === 'Romania') {
@@ -557,17 +567,16 @@ function updateRegionsDropdown() {
         const button = document.createElement('button');
         button.className = 'dropdown-item';
         button.textContent = region.name;
-        button.onclick = () => selectRegion(region.name);
+        button.onclick = (e) => selectRegion(e, region.name);
         li.appendChild(button);
         regionDropdown.appendChild(li);
     });
 }
 
-function selectRegion(regionName) {
-    event.preventDefault();
+function selectRegion(e, regionName) {
+    if (e) e.preventDefault();
 
     document.getElementById('dropdownRegionButton').textContent = regionName;
-    console.log("Selected Country:", selectedCountry, "Region:", regionName);
 
     if (selectedCountry === 'Ukraine') {
         updateMapDisplayMode(regionName);
@@ -575,139 +584,102 @@ function selectRegion(regionName) {
         updateCountyMapDisplay(regionName);
     }
 }
-
 </script>
 
-</body>
-</html>
-
 <script>
-
-
-const addPlaceButton = document.getElementById("addPlaceButton");
-if (addPlaceButton) {
-    addPlaceButton.addEventListener("click", function () {
-        const addPlaceForm = document.getElementById("addPlaceForm");
-        addPlaceForm.classList.toggle("active");
-    });
-}
-
 const closeButton = document.getElementById("close-button");
 if (closeButton) {
     closeButton.addEventListener("click", function () {
-        const addPlaceForm = document.getElementById("addPlaceForm");
-        addPlaceForm.classList.toggle("active");
+        cancelLocationSelection();
     });
 }
 
 const icons = document.querySelectorAll('.icon');
-
 icons.forEach(icon => {
     icon.addEventListener('click', function() {
-        const iconId = icon.id; // Наприклад, "icon1"
-        const input = document.getElementById(iconId.replace('icon', '').toLowerCase()); // Отримуємо правильне приховане поле
+        const iconId = icon.id;
+        const input = document.getElementById(iconId.replace('icon', '').toLowerCase());
 
-        // Якщо іконка вибрана, змінюємо значення на true і додаємо клас 'selected'
         if (icon.classList.contains('selected')) {
             icon.classList.remove('selected');
-            input.value = 'false'; // Встановлюємо значення на false
+            input.value = 'false';
         } else {
             icon.classList.add('selected');
-            input.value = 'true'; // Встановлюємо значення на true
+            input.value = 'true';
         }
     });
 });
 </script>
-
 
 <script>
 const toggleMenu = document.getElementById("toggleMenu");
 const menu = document.getElementById("menu");
 let hideTimeout;
 
-
+if (toggleMenu && menu) {
     toggleMenu.addEventListener("click", function () {
-        if(menu.classList.contains("active")){
-        menu.classList.remove("active");
-        clearTimeout(hideTimeout);
-        hideTimeout = setTimeout(() => {
-            menu.style.visibility = "hidden";
-        }, 300);
+        if (menu.classList.contains("active")) {
+            menu.classList.remove("active");
+            clearTimeout(hideTimeout);
+            hideTimeout = setTimeout(() => {
+                menu.style.visibility = "hidden";
+            }, 300);
         } else {
-        clearTimeout(hideTimeout);
-        menu.style.visibility = "visible";
-        menu.classList.add("active");
-        document.addEventListener("click", function (event) {
-    if (!menu.contains(event.target) && !toggleMenu.contains(event.target)) {
-        menu.classList.remove("active");
-    }
-});
-
+            clearTimeout(hideTimeout);
+            menu.style.visibility = "visible";
+            menu.classList.add("active");
+            document.addEventListener("click", function (event) {
+                if (!menu.contains(event.target) && !toggleMenu.contains(event.target)) {
+                    menu.classList.remove("active");
+                }
+            });
         }
     });
+}
 
 const notificationIcon = document.getElementById("notificationIcon");
 const notificationModule = document.getElementById("notificationMenu");
 
-
-notificationIcon.addEventListener("click", function () {
-    // Якщо вже активне — приховуємо з затримкою
-    if (notificationMenu.classList.contains("active")) {
-        notificationMenu.classList.remove("active");
-        clearTimeout(hideTimeout);
-        hideTimeout = setTimeout(() => {
-            notificationMenu.style.visibility = "hidden";
-        }, 300);
-    } else {
-        clearTimeout(hideTimeout);
-        notificationMenu.style.visibility = "visible";
-        notificationMenu.classList.add("active");
-        document.addEventListener("click", function (event) {
-    if (!notificationModule.contains(event.target) && !notificationIcon.contains(event.target)) {
-        notificationModule.classList.remove("active");
-    }
-});
-    }
-});
-
-
+if (notificationIcon && notificationModule) {
+    notificationIcon.addEventListener("click", function () {
+        if (notificationModule.classList.contains("active")) {
+            notificationModule.classList.remove("active");
+            clearTimeout(hideTimeout);
+            hideTimeout = setTimeout(() => {
+                notificationModule.style.visibility = "hidden";
+            }, 300);
+        } else {
+            clearTimeout(hideTimeout);
+            notificationModule.style.visibility = "visible";
+            notificationModule.classList.add("active");
+            document.addEventListener("click", function (event) {
+                if (!notificationModule.contains(event.target) && !notificationIcon.contains(event.target)) {
+                    notificationModule.classList.remove("active");
+                }
+            });
+        }
+    });
+}
 </script>
 
 <script>
 function deleteNotification(event, id) {
-    // Створюємо новий об'єкт XMLHttpRequest для AJAX запиту
-
     event.preventDefault();
 
     var xhr = new XMLHttpRequest();
-
-    // Встановлюємо метод та URL для запиту
     xhr.open('POST', '/notifications/delete/' + id, true);
-
-    // Встановлюємо заголовки запиту, включаючи CSRF токен
     xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.setRequestHeader('X-CSRF-TOKEN', document.querySelector('input[name="${_csrf.parameterName}"]').value);  // Інжектуємо CSRF токен через Thymeleaf
+    xhr.setRequestHeader('X-CSRF-TOKEN', document.querySelector('input[name="${_csrf.parameterName}"]').value);
 
-    // Коли запит завершиться
     xhr.onload = function() {
         if (xhr.status === 200) {
-            // Якщо успішно, видаляємо елемент з DOM
             var element = document.getElementById('notification-' + id);
             if (element) {
-                element.remove();  // Видаляємо елемент з DOM
+                element.remove();
             }
-            console.log('Сповіщення успішно видалене!');
-        } else {
-            console.error('Не вдалося видалити сповіщення');
         }
     };
 
-    // Якщо сталася помилка при запиті
-    xhr.onerror = function() {
-        console.error('Помилка при виконанні запиту');
-    };
-
-    // Відправляємо запит
     xhr.send();
 }
 
@@ -715,53 +687,41 @@ window.addEventListener('DOMContentLoaded', function () {
     const unreadNotifications = document.querySelectorAll('.notification-container.unread');
     const notificationBadge = document.getElementById('notificationBadge');
 
-    if (unreadNotifications.length > 0) {
-        notificationBadge.style.display = 'block';
-    } else {
-        notificationBadge.style.display = 'none';
+    if (notificationBadge) {
+        notificationBadge.style.display = unreadNotifications.length > 0 ? 'block' : 'none';
     }
 });
 
 function markAsRead(notificationId) {
-    // Знаходимо сповіщення за ID
-    const notificationElement = document.getElementById('notification-'+notificationId);
+    const notificationElement = document.getElementById('notification-' + notificationId);
     const notificationBadge = document.getElementById('notificationBadge');
 
-    // Оновлюємо клас, позначаючи як прочитане
-    notificationElement.classList.remove('unread');  // Видаляємо клас unread
-
-    // Перевіряємо наявність непрочитаних сповіщень
-    const unreadNotifications = document.querySelectorAll('.notification-container.unread');
-
-    if (unreadNotifications.length === 0) {
-        notificationBadge.style.display = 'none';  // Ховаємо бейдж, якщо немає непрочитаних
+    if (notificationElement) {
+        notificationElement.classList.remove('unread');
     }
 
-    // AJAX запит для оновлення статусу повідомлення на сервері
+    const unreadNotifications = document.querySelectorAll('.notification-container.unread');
+    if (notificationBadge && unreadNotifications.length === 0) {
+        notificationBadge.style.display = 'none';
+    }
+
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/notifications/markAsRead/'+notificationId, true);
+    xhr.open('POST', '/notifications/markAsRead/' + notificationId, true);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.setRequestHeader('X-CSRF-TOKEN', document.querySelector('input[name="${_csrf.parameterName}"]').value);
     xhr.send();
 }
 </script>
 
+<#if user.email??>
 <script>
-// Дані користувача
 const plasticSaved = ${user.plasticSaved?string("0")};
 const metalSaved = ${user.metalSaved?string("0")};
 const glassSaved = ${user.glassSaved?string("0")};
 const CO2Saved = ${user.CO2Saved?string("0")};
 
-<!--const plasticSaved = 12;-->
-<!--const metalSaved = 24;-->
-<!--const glassSaved = 24;-->
-<!--const CO2Saved = 40;-->
-
 const totalSaved = plasticSaved + metalSaved + glassSaved + CO2Saved;
-
-// Розрахунок відсотків
-const percent = (val) => Math.round((val / totalSaved) * 100);
+const percent = (val) => totalSaved > 0 ? Math.round((val / totalSaved) * 100) : 0;
 
 const data = {
     labels: [''],
@@ -793,49 +753,37 @@ const config = {
             tooltip: {
                 callbacks: {
                     label: function(context) {
-                        return `
-                        <#noparse>
-                        ${context.dataset.label}: ${context.raw}%`;
-                        </#noparse>
+                        return `<#noparse>${context.dataset.label}: ${context.raw}%</#noparse>`;
                     }
                 },
-                bodyFont: {
-                    size: 10
-                },
-                 padding: 10,
-                 maxWidth: 20,
-                 backgroundColor: 'rgba(0, 0, 0, 0.8)'
-
+                bodyFont: { size: 10 },
+                padding: 10,
+                maxWidth: 20,
+                backgroundColor: 'rgba(0, 0, 0, 0.8)'
             },
-            legend: {
-                position: 'none'
-            },
-
+            legend: { position: 'none' }
         },
         responsive: true,
         scales: {
             x: {
                 stacked: true,
                 max: 100,
-                ticks: {
-                    callback: function(value) {
-                        return value + '%';
-                    }
-                }
+                ticks: { callback: function(value) { return value + '%'; } }
             },
             y: {
                 stacked: true,
-                grid: {
-                    display: false
-                }
+                grid: { display: false }
             }
         }
     }
 };
 
-new Chart(
-    document.getElementById('userMaterialsChart'),
-    config
-);
-
+const chartCanvas = document.getElementById('userMaterialsChart');
+if (chartCanvas) {
+    new Chart(chartCanvas, config);
+}
 </script>
+        </#if>
+
+        </body>
+        </html>
